@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محلل الاتجاهات البحثية</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+            --success-color: #27ae60;
+            --bg-color: #f4f7f6;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 2rem;
+        }
+
+        header p {
+            opacity: 0.9;
+            margin: 10px 0 0 0;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            color: var(--primary-color);
+            font-size: 1.2rem;
+            border-bottom: 2px solid var(--accent-color);
+            padding-bottom: 10px;
+        }
+
+        /* Upload Area */
+        .upload-area {
+            border: 3px dashed #ccc;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fafafa;
+        }
+
+        .upload-area:hover,
+        .upload-area.dragover {
+            border-color: var(--accent-color);
+            background: #e8f4fc;
+        }
+
+        .upload-area .icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .upload-area input[type="file"] {
+            display: none;
+        }
+
+        /* Results */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .result-section h3 {
+            margin: 0 0 15px 0;
+            color: var(--primary-color);
+            font-size: 1rem;
+        }
+
+        .keyword-item,
+        .year-item,
+        .pair-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .keyword-item .bar,
+        .year-item .bar {
+            height: 8px;
+            background: linear-gradient(90deg, var(--accent-color), var(--success-color));
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+
+        .pair-item .link-icon {
+            color: var(--accent-color);
+            margin: 0 8px;
+        }
+
+        .count {
+            background: var(--accent-color);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .loading .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #eee;
+            border-top-color: var(--accent-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px auto;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Hidden */
+        .hidden {
+            display: none;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 20px;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>📊 محلل الاتجاهات البحثية</h1>
+            <p>إثبات مفهوم (PoC) - الفصل الثاني: معالجة البيانات العلمية</p>
+        </header>
+
+        <!-- Upload Card -->
+        <div class="card" id="upload-card">
+            <h2>📁 رفع ملف CSV</h2>
+            <div class="upload-area" id="upload-area" onclick="document.getElementById('file-input').click()">
+                <div class="icon">📄</div>
+                <p><strong>اضغط هنا</strong> أو اسحب ملف CSV</p>
+                <p style="font-size: 0.85rem; color: #888;">يجب أن يحتوي الملف على عمود "Title" و "Year"</p>
+                <input type="file" id="file-input" accept=".csv" onchange="handleFile(this.files[0])">
+            </div>
+            <p style="text-align: center; margin-top: 15px; color: #666;">
+                أو <a href="#" onclick="loadSampleData(); return false;" style="color: var(--accent-color);">استخدم
+                    بيانات تجريبية</a>
+            </p>
+        </div>
+
+        <!-- Loading -->
+        <div class="card hidden" id="loading-card">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>جاري تحليل البيانات...</p>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div class="hidden" id="results-section">
+            <div class="card">
+                <h2>✅ تم تحليل <span id="paper-count">0</span> ورقة بحثية</h2>
+            </div>
+
+            <div class="results-grid">
+                <div class="card result-section">
+                    <h3>📝 الكلمات المفتاحية الأكثر تكراراً</h3>
+                    <div id="keywords-list"></div>
+                </div>
+
+                <div class="card result-section">
+                    <h3>📈 توزيع الأبحاث حسب السنوات</h3>
+                    <div id="years-list"></div>
+                </div>
+            </div>
+
+            <div class="card result-section">
+                <h3>🔗 أقوى العلاقات بين المفاهيم (Co-occurrence)</h3>
+                <div id="pairs-list"></div>
+            </div>
+
+            <div class="card" style="text-align: center;">
+                <button onclick="resetAnalysis()"
+                    style="background: var(--accent-color); color: white; border: none; padding: 12px 30px; border-radius: 25px; cursor: pointer; font-size: 1rem;">
+                    🔄 تحليل ملف جديد
+                </button>
+            </div>
+        </div>
+
+        <footer>
+            إثبات مفهوم للفصل الثاني: "معالجة البيانات العلمية باستخدام مصادر مفتوحة"
+        </footer>
+    </div>
+
+    <script>
+        // Stopwords
+        const STOPWORDS = new Set([
+            'في', 'من', 'على', 'و', 'أو', 'ما', 'لا', 'عن', 'بين', 'إلى', 'هل', 'هذا', 'هذه',
+            'واقع', 'دراسة', 'الجزائرية', 'الجزائر', 'استخدام', 'دور', 'أثر', 'تحليل',
+            'the', 'in', 'of', 'and', 'for', 'a', 'to', 'on', 'with', 'using', 'learning'
+        ]);
+
+        // Sample Data (embedded)
+        const SAMPLE_DATA = `Title,Abstract,Year
+"استخدام الذكاء الاصطناعي في الجامعات الجزائرية: الواقع والتحديات", "دراسة ميدانية في جامعة الجزائر 1.", 2023
+"أثر الرقمنة على الإدارة العمومية في الجزائر", "تحليل لتجربة استخراج الوثائق البيومترية.", 2021
+"الطاقات المتجددة في الصحراء الجزائرية: آفاق واعدة", "دراسة جدوى لمحطات الطاقة الشمسية في أدرار.", 2022
+"واقع التعليم عن بعد في ظل جائحة كورونا بالجزائر", "تحديات التدفق والمنصات الرقمية.", 2020
+"حماية البيانات الشخصية في التشريع الجزائري", "قراءة في القانون رقم 18-07.", 2019
+"تطبيقات الذكاء الاصطناعي في الفلاحة الصحراوية", "استخدام الطائرات المسيرة لمراقبة المحاصيل.", 2024
+"الأمن السيبراني في المؤسسات المالية الجزائرية", "تقييم جاهزية البنوك العمومية.", 2023
+"دور الشركات الناشئة في تنويع الاقتصاد الجزائري", "تحليل حاضنات الأعمال وسبل التمويل.", 2022
+"أخلاقيات البحث العلمي في عصر الرقمنة", "نظرة مستقبلية للميثاق الجامعي.", 2021
+"التراث المعماري في القصبة: بين الترميم والنسيان", "دراسة أنثروبولوجية وعمرانية.", 2018
+"استخدام الخوارزميات في التنبؤ المدرسي", "دراسة حالة لنتائج البكالوريا.", 2024
+"الاقتصاد الرقمي ورهان الدفع الإلكتروني", "معوقات تعميم الدفع عبر الهاتف النقال.", 2022
+"الذكاء الاصطناعي والطب الدقيق في المستشفيات الجزائرية", "تحديات البنية التحتية.", 2023
+"هجرة الأدمغة الجزائرية: الأسباب والحلول", "هل يمكن للذكاء الاصطناعي استعادة الكفاءات؟", 2020
+"مستقبل البحث العلمي في شمال إفريقيا", "مقارنة بين الجزائر، تونس، والمغرب.", 2024`;
+
+        // Drag and Drop
+        const uploadArea = document.getElementById('upload-area');
+        uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+        uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+        });
+
+        function loadSampleData() {
+            analyzeCSV(SAMPLE_DATA);
+        }
+
+        function handleFile(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => analyzeCSV(e.target.result);
+            reader.readAsText(file);
+        }
+
+        function analyzeCSV(csvText) {
+            document.getElementById('upload-card').classList.add('hidden');
+            document.getElementById('loading-card').classList.remove('hidden');
+
+            setTimeout(() => {
+                const lines = csvText.trim().split('\n');
+                const headers = lines[0].split(',');
+                const titleIdx = headers.findIndex(h => h.toLowerCase().includes('title'));
+                const yearIdx = headers.findIndex(h => h.toLowerCase().includes('year'));
+
+                if (titleIdx === -1 || yearIdx === -1) {
+                    alert('خطأ: الملف يجب أن يحتوي على أعمدة Title و Year');
+                    resetAnalysis();
+                    return;
+                }
+
+                const titles = [];
+                const years = [];
+
+                for (let i = 1; i < lines.length; i++) {
+                    const parts = lines[i].match(/(".*?"|[^,]+)/g);
+                    if (parts && parts.length > Math.max(titleIdx, yearIdx)) {
+                        titles.push(parts[titleIdx].replace(/"/g, '').trim());
+                        years.push(parseInt(parts[yearIdx].replace(/"/g, '').trim()));
+                    }
+                }
+
+                // 1. Keywords
+                const allWords = [];
+                titles.forEach(t => {
+                    t.split(/\s+/).forEach(w => {
+                        const clean = w.replace(/[":?،.()[\]]/g, '');
+                        if (clean && !STOPWORDS.has(clean) && clean.length > 2) {
+                            allWords.push(clean);
+                        }
+                    });
+                });
+                const keywordCounts = {};
+                allWords.forEach(w => keywordCounts[w] = (keywordCounts[w] || 0) + 1);
+                const topKeywords = Object.entries(keywordCounts).sort((a, b) => b[1] - a[1]).slice(0, 7);
+                const maxKeywordCount = topKeywords[0] ? topKeywords[0][1] : 1;
+
+                // 2. Years
+                const yearCounts = {};
+                years.forEach(y => yearCounts[y] = (yearCounts[y] || 0) + 1);
+                const sortedYears = Object.entries(yearCounts).sort((a, b) => a[0] - b[0]);
+                const maxYearCount = Math.max(...Object.values(yearCounts));
+
+                // 3. Co-occurrence
+                const pairCounts = {};
+                titles.forEach(t => {
+                    const words = [];
+                    t.split(/\s+/).forEach(w => {
+                        const clean = w.replace(/[":?،.()[\]]/g, '');
+                        if (clean && !STOPWORDS.has(clean) && clean.length > 2) words.push(clean);
+                    });
+                    const unique = [...new Set(words)].sort();
+                    for (let i = 0; i < unique.length; i++) {
+                        for (let j = i + 1; j < unique.length; j++) {
+                            const key = `${unique[i]}|||${unique[j]}`;
+                            pairCounts[key] = (pairCounts[key] || 0) + 1;
+                        }
+                    }
+                });
+                const topPairs = Object.entries(pairCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+                // Render
+                document.getElementById('paper-count').textContent = titles.length;
+
+                const keywordsList = document.getElementById('keywords-list');
+                keywordsList.innerHTML = topKeywords.map(([word, count]) => `
+                <div class="keyword-item">
+                    <span>${word}</span>
+                    <div style="flex: 1; display: flex; align-items: center; margin: 0 15px;">
+                        <div class="bar" style="width: ${(count / maxKeywordCount) * 100}%;"></div>
+                    </div>
+                    <span class="count">${count}</span>
+                </div>
+            `).join('');
+
+                const yearsList = document.getElementById('years-list');
+                yearsList.innerHTML = sortedYears.map(([year, count]) => `
+                <div class="year-item">
+                    <span>${year}</span>
+                    <div style="flex: 1; display: flex; align-items: center; margin: 0 15px;">
+                        <div class="bar" style="width: ${(count / maxYearCount) * 100}%;"></div>
+                    </div>
+                    <span class="count">${count}</span>
+                </div>
+            `).join('');
+
+                const pairsList = document.getElementById('pairs-list');
+                pairsList.innerHTML = topPairs.map(([key, count]) => {
+                    const [w1, w2] = key.split('|||');
+                    return `
+                    <div class="pair-item">
+                        <span>"${w1}"</span>
+                        <span class="link-icon">↔</span>
+                        <span>"${w2}"</span>
+                        <span class="count" style="margin-right: auto;">${count} رابط</span>
+                    </div>
+                `;
+                }).join('');
+
+                document.getElementById('loading-card').classList.add('hidden');
+                document.getElementById('results-section').classList.remove('hidden');
+
+            }, 800);
+        }
+
+        function resetAnalysis() {
+            document.getElementById('upload-card').classList.remove('hidden');
+            document.getElementById('loading-card').classList.add('hidden');
+            document.getElementById('results-section').classList.add('hidden');
+            document.getElementById('file-input').value = '';
+        }
+    </script>
+
+</body>
+
+</html>
